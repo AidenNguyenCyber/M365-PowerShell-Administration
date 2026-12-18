@@ -13,7 +13,7 @@ I used PowerShell to administer a simulated Microsoft 365 tenant across **Micros
 
 A company has recently deployed Microsoft 365 and needs a repeatable way to support its Sales department. Employees require accounts and licenses, a conference room they can book, a shared document site, and a team for communication. Configuring these separately through multiple portals creates repetitive work and makes it harder to check permissions consistently.
 
-I worked through each service separately and checked its results. The commands remain individual exercises; I did not combine them into an onboarding script.
+I worked through each service separately and checked the resulting accounts, mailbox, site, and team. The commands are organized by service and remain separate exercises; a combined onboarding script was outside this project.
 
 **Technologies:** PowerShell 7 · Microsoft Graph PowerShell SDK · Microsoft Entra ID · Exchange Online PowerShell · SharePoint Online Management Shell · Microsoft Teams PowerShell
 
@@ -29,7 +29,7 @@ flowchart LR
     P --> T[Microsoft Teams: Sales Team]
 ```
 
-The workflow began with identity and access setup because other Microsoft 365 services depend on users, groups, and permissions. Each service required its own PowerShell connection and commands, so I checked the resulting objects instead of assuming a command had completed every downstream step.
+I began with identity and access setup because the other Microsoft 365 services depend on those users, groups, and permissions. Each service required its own PowerShell connection and commands. After making a change, I queried the resulting object or tested it from the user's account.
 
 ## 1. Entra ID: Identity and Access
 
@@ -47,7 +47,7 @@ New-MgDirectoryRoleMemberByRef -DirectoryRoleId $role.Id -OdataId $odataId
 
 Here, `$user` holds the previously created administrative user object. Its `.Id` identifies the account being added to the directory role.
 
-I then created **Allan Yoo** as a standard user, configured the usage location, and looked up the available Office 365 E5 license SKU before assigning it:
+For the employee account, I created **Allan Yoo** as a standard user, configured the usage location, and looked up the available Office 365 E5 license SKU before assigning it:
 
 ```powershell
 $skuId = (
@@ -65,9 +65,9 @@ Set-MgUserLicense `
 
 The later collaboration tasks reused these accounts and permissions. I kept track of the returned object IDs so each command updated the intended user or group.
 
-The Global Administrator assignment was part of the training exercise. Outside the lab, I would use a role limited to the required task.
+The exercise used Global Administrator for the administrative account. A production assignment would be limited to the permissions needed for the task.
 
-My notes record the account, license, and role changes. I did not retain a separate screenshot of their final state.
+The account, license, and role changes are recorded in my lab notes; I did not save a separate screenshot of the final state.
 
 ## 2. Exchange Online: Automated Room Booking
 
@@ -84,7 +84,7 @@ Set-CalendarProcessing BoardRoom -AutomateProcessing AutoAccept
 
 ![Outlook response showing that BoardRoom accepted the meeting request](images/01-boardroom-accepted.png)
 
-BoardRoom replied **“Your request was accepted.”** The room handled the test reservation automatically. The recorded test covers that reservation; conflict handling was not documented.
+BoardRoom replied **“Your request was accepted.”** The room handled the reservation automatically. I did not document a separate test of conflicting bookings.
 
 ## 3. SharePoint Online: Sales Site Provisioning
 
@@ -111,11 +111,11 @@ Get-SPOSite | Format-List Url, Status
 | Storage quota | 256 MB |
 | Provisioning | Asynchronous (`-NoWait`) |
 
-The `-NoWait` switch starts site creation without waiting for the full provisioning operation to finish. That makes a follow-up status check important.
+The `-NoWait` switch returns while site creation is still running. I queried the site afterward to check its provisioning status.
 
 ![SharePoint PowerShell output showing the Sales site with Creating status](images/02-sharepoint-creating.png)
 
-The Sales site appeared with status **`Creating`**. That was the last captured state; I did not confirm an Active site, a working library, or completed permissions.
+The saved output showed the Sales site in **`Creating`** status. An Active status, working document library, and completed permissions remained unconfirmed.
 
 ## 4. Microsoft Teams: Workspace and Membership
 
@@ -135,37 +135,37 @@ The Group ID identified the exact team to update, avoiding reliance on a display
 
 ![PowerShell verification of Noreen Riggs as Sales Team owner and Allan Yoo as member](images/03-teams-membership.png)
 
-The output listed **Noreen Riggs as Owner** and **Allan Yoo as Member**. I checked team membership; separate channel creation and channel-permission changes were not verified.
+The output listed **Noreen Riggs as Owner** and **Allan Yoo as Member**. These checks covered team membership; channel creation and channel permissions remained unverified.
 
 ---
 
-## Troubleshooting and Lessons
+## Troubleshooting
 
-The administrative tasks also exposed problems that would matter in a real Microsoft 365 support role.
+The main issues involved module compatibility, missing object IDs, and service provisioning.
 
-| Issue | What I checked or learned |
+| Issue | Investigation and result |
 |---|---|
 | **SharePoint module did not load** | `Connect-SPOService` was not recognized after installation. Importing `Microsoft.Online.SharePoint.PowerShell` with `-SkipEditionCheck` allowed the workflow to continue under the PowerShell environment used in the lab. |
-| **Microsoft Graph group lookup returned no ID** | A membership operation failed because the expected Group ID variable was empty. I learned to inspect returned objects and validate `.Id` properties before using them in dependent commands. |
+| **Microsoft Graph group lookup returned no ID** | A membership operation failed because the expected Group ID variable was empty. Check the returned object and validate its `.Id` before retrying the membership command. |
 | **Exchange could not initially resolve BoardRoom** | The room mailbox was not resolved during an earlier configuration attempt. The later Outlook acceptance confirmed that the room-booking workflow was completed, although the exact initial cause was not established. |
 
-These problems taught me to check the PowerShell edition, inspect returned object IDs, and allow for service provisioning before retrying a dependent command.
+Before retrying a dependent command, check the PowerShell edition, inspect the returned object IDs, and confirm that the service has finished provisioning the required object.
 
 ## Results
 
-| Area | Outcome supported by the lab |
+| Area | Result |
 |---|---|
-| Entra ID | User, role, group, and license administration practiced through Microsoft Graph; no separate final-state screenshot retained |
+| Entra ID | Microsoft Graph administration of users, roles, groups, and licenses recorded in the lab notes; no separate final-state screenshot |
 | Exchange Online | BoardRoom automatically accepted a test meeting |
 | SharePoint Online | Sales site creation initiated; last captured status was `Creating` |
 | Microsoft Teams | Sales Team created; owner and member roles verified |
 
-The exercises connected account setup with the services those users needed. BoardRoom and Teams gave me completed results to check; SharePoint still needed a follow-up after provisioning. I kept the commands separate instead of presenting them as a completed onboarding workflow.
+BoardRoom accepted the reservation, and the Teams membership query returned the intended owner and member. SharePoint still needed another check after provisioning. The service commands remain separate exercises rather than a combined onboarding script.
 
-## What I Took Away
+## Operational impact
 
-The most useful part of this project was learning how Microsoft 365 administration connects across services. Entra ID establishes the identities and permissions; Exchange manages shared scheduling resources; SharePoint provides departmental sites; and Teams manages collaboration membership.
+The Sales setup connects employee accounts to the services they need for daily work. Entra ID supplies identities and permissions, Exchange handles meeting-room reservations, SharePoint provides a departmental site, and Teams defines collaboration membership. PowerShell makes the objects and their settings available for repeatable administration and status checks.
 
-The SharePoint step was a useful reminder to check asynchronous operations again after the initial command returns.
+The SharePoint operation also shows where that process needs a later check: the creation command can return before a site is ready for its users.
 
-**Skills practiced:** Microsoft Graph PowerShell · Microsoft Entra ID · User Provisioning · Licensing · Directory Roles · Exchange Online · Resource Mailboxes · SharePoint Online · Teams PowerShell · Access Management · PowerShell Troubleshooting
+**Administration covered:** Microsoft Graph PowerShell · Microsoft Entra ID · User Provisioning · Licensing · Directory Roles · Exchange Online · Resource Mailboxes · SharePoint Online · Teams PowerShell · Access Management · PowerShell Troubleshooting
