@@ -1,19 +1,19 @@
 # Microsoft 365 Administration with PowerShell
 
 **Identity, Access, and Collaboration Administration Across Microsoft 365**  
-Microsoft Software & Systems Academy (MSSA) — Server and Cloud Administration
+Microsoft Software & Systems Academy (MSSA) | Server and Cloud Administration
 
 ![Illustrated fox-themed Microsoft 365 administration cover](images/m365-fox-cover.jpg)
 
-## Project Overview
+## Overview
 
 I used PowerShell to administer a simulated Microsoft 365 tenant across **Microsoft Entra ID, Exchange Online, SharePoint Online, and Microsoft Teams**. The lab followed a practical onboarding scenario: create and prepare employee identities, configure a shared meeting room, start a departmental SharePoint site, and establish a Teams workspace with defined membership.
 
-### Business Scenario
+### Lab scenario
 
 A company has recently deployed Microsoft 365 and needs a repeatable way to support its Sales department. Employees require accounts and licenses, a conference room they can book, a shared document site, and a team for communication. Configuring these separately through multiple portals creates repetitive work and makes it harder to check permissions consistently.
 
-The objective was to practice administering these related services through PowerShell, while verifying the outcomes that could be observed in the lab. **This was a set of administrative exercises, not a finished end-to-end onboarding script.**
+I worked through each service separately and checked its results. The commands remain individual exercises; I did not combine them into an onboarding script.
 
 **Technologies:** PowerShell 7 · Microsoft Graph PowerShell SDK · Microsoft Entra ID · Exchange Online PowerShell · SharePoint Online Management Shell · Microsoft Teams PowerShell
 
@@ -31,7 +31,7 @@ flowchart LR
 
 The workflow began with identity and access setup because other Microsoft 365 services depend on users, groups, and permissions. Each service required its own PowerShell connection and commands, so I checked the resulting objects instead of assuming a command had completed every downstream step.
 
-## 1. Entra ID — Identity and Access
+## 1. Entra ID: Identity and Access
 
 The first requirement was to prepare an administrative account and an employee account for Microsoft 365 services.
 
@@ -63,13 +63,13 @@ Set-MgUserLicense `
 
 `$skuId` comes from the tenant's subscribed licenses, while `$verifiedDomain` is the verified domain used in Allan's account name. I also created a Sales security group and practiced managing its membership through Microsoft Graph.
 
-**Why it matters:** Identity, licensing, and access are prerequisites for the collaboration services configured later in the project. Using the Graph objects and their IDs also helps link dependent administrative commands accurately.
+The later collaboration tasks reused these accounts and permissions. I kept track of the returned object IDs so each command updated the intended user or group.
 
-**Security consideration:** Global Administrator has extensive tenant privileges. The assignment was part of the training exercise; production environments should limit privileged accounts and follow least-privilege access practices.
+The Global Administrator assignment was part of the training exercise. Outside the lab, I would use a role limited to the required task.
 
-*Evidence boundary:* These operations are documented in the lab notes, but I did not retain a separate screenshot confirming the final Entra ID account, license, and role assignments.
+My notes record the account, license, and role changes. I did not retain a separate screenshot of their final state.
 
-## 2. Exchange Online — Automated Room Booking
+## 2. Exchange Online: Automated Room Booking
 
 The Sales department needed a meeting room that could handle normal reservation requests without an administrator approving each one manually.
 
@@ -84,11 +84,9 @@ Set-CalendarProcessing BoardRoom -AutomateProcessing AutoAccept
 
 ![Outlook response showing that BoardRoom accepted the meeting request](images/01-boardroom-accepted.png)
 
-**Verified result:** Outlook received the **“Your request was accepted”** response from BoardRoom. This confirms automatic acceptance for the tested reservation; it does not establish how every possible scheduling conflict would be handled.
+BoardRoom replied **“Your request was accepted.”** The room handled the test reservation automatically. The recorded test covers that reservation; conflict handling was not documented.
 
-The practical benefit is reducing manual coordination for routine conference-room bookings while keeping reservations visible through a shared calendar.
-
-## 3. SharePoint Online — Sales Site Provisioning
+## 3. SharePoint Online: Sales Site Provisioning
 
 The Sales department also needed a place for shared documents and collaboration. I connected to SharePoint Online administration, checked the available templates with `Get-SPOWebTemplate`, and started creating a departmental site.
 
@@ -117,9 +115,9 @@ The `-NoWait` switch starts site creation without waiting for the full provision
 
 ![SharePoint PowerShell output showing the Sales site with Creating status](images/02-sharepoint-creating.png)
 
-**Observed result:** The Sales site appeared in the site inventory with status **`Creating`**. This verifies that provisioning was initiated and visible to the service. **An Active site, working document library, or completed permission setup was not independently verified.**
+The Sales site appeared with status **`Creating`**. That was the last captured state; I did not confirm an Active site, a working library, or completed permissions.
 
-## 4. Microsoft Teams — Workspace and Membership
+## 4. Microsoft Teams: Workspace and Membership
 
 The final requirement was a dedicated Sales collaboration workspace with appropriate team membership.
 
@@ -137,7 +135,7 @@ The Group ID identified the exact team to update, avoiding reliance on a display
 
 ![PowerShell verification of Noreen Riggs as Sales Team owner and Allan Yoo as member](images/03-teams-membership.png)
 
-**Verified result:** The output showed **Noreen Riggs as Owner** and **Allan Yoo as Member**. This confirmed the team and its recorded membership roles. Separate channel creation or channel-permission changes were not part of the verified evidence.
+The output listed **Noreen Riggs as Owner** and **Allan Yoo as Member**. I checked team membership; separate channel creation and channel-permission changes were not verified.
 
 ---
 
@@ -151,9 +149,9 @@ The administrative tasks also exposed problems that would matter in a real Micro
 | **Microsoft Graph group lookup returned no ID** | A membership operation failed because the expected Group ID variable was empty. I learned to inspect returned objects and validate `.Id` properties before using them in dependent commands. |
 | **Exchange could not initially resolve BoardRoom** | The room mailbox was not resolved during an earlier configuration attempt. The later Outlook acceptance confirmed that the room-booking workflow was completed, although the exact initial cause was not established. |
 
-A recurring lesson was that installing a module, running a command, and verifying a service outcome are three different things. Cloud administration requires attention to **PowerShell edition compatibility, object identifiers, resource availability, and service-specific checks**.
+These problems taught me to check the PowerShell edition, inspect returned object IDs, and allow for service provisioning before retrying a dependent command.
 
-## Results and Operational Value
+## Results
 
 | Area | Outcome supported by the lab |
 |---|---|
@@ -162,12 +160,12 @@ A recurring lesson was that installing a module, running a command, and verifyin
 | SharePoint Online | Sales site creation initiated; last captured status was `Creating` |
 | Microsoft Teams | Sales Team created; owner and member roles verified |
 
-The project demonstrated how PowerShell can administer several connected Microsoft 365 services instead of treating identity, scheduling, document sites, and collaboration as unrelated tasks. The potential operational value is more consistent provisioning and fewer repeated portal operations. **I did not build or measure a production onboarding automation workflow.**
+The exercises connected account setup with the services those users needed. BoardRoom and Teams gave me completed results to check; SharePoint still needed a follow-up after provisioning. I kept the commands separate instead of presenting them as a completed onboarding workflow.
 
 ## What I Took Away
 
 The most useful part of this project was learning how Microsoft 365 administration connects across services. Entra ID establishes the identities and permissions; Exchange manages shared scheduling resources; SharePoint provides departmental sites; and Teams manages collaboration membership.
 
-I also learned to distinguish **starting an operation** from **confirming its result**. BoardRoom acceptance and Teams membership were verified directly, while the SharePoint evidence only demonstrated an in-progress site. That distinction makes technical documentation more reliable.
+The SharePoint step was a useful reminder to check asynchronous operations again after the initial command returns.
 
 **Skills practiced:** Microsoft Graph PowerShell · Microsoft Entra ID · User Provisioning · Licensing · Directory Roles · Exchange Online · Resource Mailboxes · SharePoint Online · Teams PowerShell · Access Management · PowerShell Troubleshooting
